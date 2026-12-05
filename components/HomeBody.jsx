@@ -1,14 +1,36 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Script from 'next/script';
 
-const callHref = 'tel:01613997896';
-const callDisplay = '0161 399 7896';
+const DEFAULT_PHONE = { href: 'tel:01613997896', display: '0161 399 7896' };
 const whatsappHref = 'https://api.whatsapp.com/send?phone=447523890308&text=Need+Help%3F';
 
 export default function HomeBody({ titleKwd = "Mobile Tyre Fitting", locationName = "Manchester" }) {
   const [openFaq, setOpenFaq] = useState(null);
+  const [phone, setPhone] = useState(DEFAULT_PHONE);
+  const callHref = phone.href;
+  const callDisplay = phone.display;
+
+  // Google Ads website call tracking: visitors from an ad get a Google forwarding
+  // number so calls and call length are recorded. Everyone else keeps the normal number.
+  useEffect(() => {
+    let tries = 0;
+    const timer = setInterval(() => {
+      tries += 1;
+      if (typeof window._googWcmGet === 'function') {
+        clearInterval(timer);
+        window._googWcmGet((formatted, mobile) => {
+          if (formatted && mobile) {
+            setPhone({ href: 'tel:' + String(mobile).replace(/[^0-9+]/g, ''), display: formatted });
+          }
+        }, DEFAULT_PHONE.display);
+      } else if (tries >= 20) {
+        clearInterval(timer);
+      }
+    }, 500);
+    return () => clearInterval(timer);
+  }, []);
 
   const handleCall = (e, telUrl) => {
     e.preventDefault();
